@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<title>Splash Poop — نمونه بازی</title>
+<style>
+:root{--orange:#ed8b22;--dark:#292b2e;--ink:#17191c;--cream:#fff8ec;--muted:#aeb0b3}
+*{box-sizing:border-box} body{margin:0;background:#f3f3f3;color:#171717;font-family:Tahoma,Arial,sans-serif}
+.app{max-width:520px;margin:0 auto;min-height:100vh;background:#fff;box-shadow:0 0 24px #00000012}
+.top{background:#202124;color:#fff;padding:18px 18px 16px}
+.brand{display:flex;align-items:center;justify-content:space-between}
+.brand h1{font-size:22px;letter-spacing:.5px;margin:0;color:#ff9b32}
+.brand small{color:#c7c7c7;font-size:11px}
+.balance{margin-top:16px;background:#303236;border:1px solid #494b4e;border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center}
+.balance span{color:#d5d5d5;font-size:13px}.balance strong{font-size:20px;color:#ffcf61}
+main{padding:14px}
+.roundbar{display:flex;justify-content:space-between;align-items:center;background:var(--orange);padding:10px 13px;color:#171717;border-radius:10px 10px 0 0;font-weight:bold}
+.roundbar small{font-weight:normal}
+.board{background:#303236;border:5px solid #303236;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{border:2px solid #d5d5d5;background:#fff;border-radius:8px;aspect-ratio:1.04;display:grid;place-items:center;font-size:clamp(28px,8vw,42px);cursor:pointer;transition:transform .12s,background .12s;user-select:none}
+.tile:active{transform:scale(.94)}.tile.popped{background:#e8f8e9;border-color:#65bd71;opacity:.72;cursor:default}
+.tile.missed{background:#f2e7dc;border-color:#d6a77a;opacity:.7;cursor:default}
+.instructions{font-size:13px;line-height:1.8;color:#555;margin:12px 2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.stat{border:1px solid #ddd;border-radius:9px;padding:10px;background:#fafafa}.stat span{display:block;color:#777;font-size:12px}.stat b{display:block;font-size:18px;margin-top:5px}
+.progress{height:8px;background:#e6e6e6;border-radius:20px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;width:100%;background:#75c98a;transition:width .2s}
+button{border:0;border-radius:10px;padding:14px 18px;font:inherit;font-weight:bold;cursor:pointer}
+.primary{width:100%;background:var(--orange);color:#fff;font-size:18px;box-shadow:0 4px 0 #9c5b16}.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #9c5b16}
+.secondary{background:#eee;color:#333}
+.notice{font-size:11px;color:#777;line-height:1.8;text-align:center;margin:15px 4px 4px}
+#message{min-height:25px;text-align:center;font-size:13px;color:#444;margin:8px 0}
+.footer{padding:12px;text-align:center;background:#f6f6f6;color:#888;font-size:11px}
+@media(min-width:520px){main{padding:18px 22px}.tile{font-size:42px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+ <div class="brand"><div><h1>SPLASH POOP</h1><small>بازی سرگرمی و امتیازی</small></div><div>🎮</div></div>
+ <div class="balance"><span>موجودی امتیاز مجازی</span><strong id="score">۰</strong></div>
+</header>
+<main>
+ <div class="roundbar"><span>مرحله <b id="level">۱</b></span><small>⭐ هدف: پیدا کردن شکلک‌های سبز</small></div>
+ <section class="board" id="board" aria-label="صفحه بازی"></section>
+ <p class="instructions">شکلک‌های خندانِ پول‌چشم 🤑 را لمس کن تا امتیاز بگیری. شکلک‌های دیگر فقط مانع‌اند؛ این نسخه صرفاً سرگرمی است و پول واقعی یا شرط‌بندی ندارد.</p>
+ <div class="stats">
+  <div class="stat"><span>زمان باقی‌مانده</span><b id="time">۶۰ ثانیه</b></div>
+  <div class="stat"><span>امتیاز این مرحله</span><b id="roundScore">۰</b></div>
+ </div>
+ <div class="progress"><i id="energy"></i></div>
+ <div id="message">برای شروع، دکمه زیر را بزن.</div>
+ <button class="primary" id="start">شروع بازی</button>
+ <button class="secondary" id="reset" style="width:100%;margin-top:10px">شروع دوباره</button>
+ <p class="notice">نمونه اولیه قابل آزمایش در مرورگر است. امتیازها نمایشی و محلی هستند و هنوز به حساب تلگرام یا سرور متصل نیستند.</p>
+</main>
+<div class="footer">Splash Poop • نسخه آزمایشی</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
+let score=0,round=0,time=60,timer=null,running=false,found=0;
+const total=20, target=8;
+function makeBoard(){
+ const items=Array.from({length:target},()=>({emoji:'🤑',good:true}));
+ while(items.length<total) items.push({emoji:'💩',good:false});
+ for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
+ $('board').innerHTML='';
+ items.forEach((item,index)=>{
+  const tile=document.createElement('button');tile.className='tile';tile.type='button';tile.textContent='❔';tile.setAttribute('aria-label','خانه پنهان');
+  tile.addEventListener('click',()=>{
+   if(!running||tile.classList.contains('popped')||tile.classList.contains('missed'))return;
+   tile.textContent=item.emoji;
+   if(item.good){tile.classList.add('popped');score+=10;round+=10;found++;$('message').textContent='آفرین! ۱۰ امتیاز گرفتی 🌟';}
+   else{tile.classList.add('missed');$('message').textContent='این یکی امتیاز نداشت؛ ادامه بده!';}
+   update();
+   if(found>=target)finish('همه شکلک‌های امتیازی را پیدا کردی! عالی بود 🎉');
+  });
+  $('board').appendChild(tile);
+ });
+}
+function update(){
+ $('score').textContent=fa(score);$('roundScore').textContent=fa(round);
+ $('time').textContent=fa(time)+' ثانیه';$('energy').style.width=(time/60*100)+'%';
+}
+function finish(msg){
+ running=false;clearInterval(timer);$('message').textContent=msg;$('start').textContent='مرحله بعد';$('start').disabled=false;
+}
+function start(){
+ if(running)return;
+ if(found>=target){$('level').textContent=fa(Number($('level').textContent.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))+1);round=0;found=0;time=60;makeBoard();}
+ else if(!$('board').children.length){round=0;found=0;time=60;makeBoard();}
+ running=true;$('start').disabled=true;$('start').textContent='بازی در حال اجراست';$('message').textContent='بزن بریم! شکلک‌های 🤑 را پیدا کن.';
+ clearInterval(timer);timer=setInterval(()=>{time--;update();if(time<=0)finish('زمان تمام شد! می‌توانی دوباره تلاش کنی.');},1000);update();
+}
+function reset(){clearInterval(timer);running=false;round=0;found=0;time=60;makeBoard();$('start').disabled=false;$('start').textContent='شروع بازی';$('message').textContent='صفحه آماده است؛ شروع کن!';update();}
+$('start').addEventListener('click',start);$('reset').addEventListener('click',reset);
+reset();
+</script>
+</body>
+</html>
